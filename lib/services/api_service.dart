@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../models/contact.dart';
+import '../models/note.dart';
 import '../models/user.dart';
 
 // ❗️❗️ **สำคัญ**:
-// - ใช้ 'http://10.0.2.2:5000' สำหรับ Android Emulator
-// - ใช้ 'http://localhost:5000' สำหรับ iOS Simulator/Web
+// - ใช้ 'http://10.0.2.2:3000' สำหรับ Android Emulator
+// - ใช้ 'http://localhost:3000' สำหรับ iOS Simulator/Web
 const String _baseUrl = "http://10.0.2.2:3000/api";
 
 class ApiService {
@@ -17,11 +17,12 @@ class ApiService {
       body: json.encode({'email': email, 'password': password}),
     );
     if (response.statusCode == 200) {
-      return json.decode(response.body); // คืนค่า { token, user }
+      return json.decode(response.body);
     }
     return null;
   }
 
+  // ฟังก์ชันสำหรับ Register
   Future<User?> register(String name, String email, String password) async {
     final response = await http.post(
       Uri.parse('$_baseUrl/auth/register'),
@@ -38,47 +39,56 @@ class ApiService {
     return null;
   }
 
-  // ทุกฟังก์ชันด้านล่างต้องใช้ token
-  Future<List<Contact>> getContacts(String token) async {
+  // --- ฟังก์ชันสำหรับ Note ---
+
+  Future<List<Note>> getNotes(String token) async {
     final response = await http.get(
-      Uri.parse('$_baseUrl/contacts'),
+      Uri.parse('$_baseUrl/notes'),
       headers: {'Authorization': 'Bearer $token'},
     );
     if (response.statusCode == 200) {
       final List data = json.decode(response.body);
-      return data.map((e) => Contact.fromJson(e)).toList();
+      return data.map((e) => Note.fromJson(e)).toList();
     } else {
-      throw Exception('Failed to load contacts');
+      throw Exception('Failed to load notes');
     }
   }
 
-  Future<void> addContact(Contact contact, String token) async {
-    await http.post(
-      Uri.parse('$_baseUrl/contacts'),
+  Future<void> addNote(Note note, String token) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/notes'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       },
-      body: json.encode(contact.toJson()),
+      body: json.encode(note.toJson()),
     );
+    if (response.statusCode != 201) {
+      throw Exception('Failed to add note');
+    }
   }
 
-  Future<void> updateContact(String id, Contact contact, String token) async {
-    await http.put(
-      Uri.parse('$_baseUrl/contacts/$id'),
+  Future<void> updateNote(String id, Note note, String token) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/notes/$id'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       },
-      body: json.encode(contact.toJson()),
+      body: json.encode(note.toJson()),
     );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update note');
+    }
   }
 
-  Future<void> deleteContact(String id, String token) async {
-    await http.delete(
-      Uri.parse('$_baseUrl/contacts/$id'),
+  Future<void> deleteNote(String id, String token) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl/notes/$id'),
       headers: {'Authorization': 'Bearer $token'},
     );
+    if (response.statusCode != 200) {
+      throw Exception('Failed to delete note');
+    }
   }
-  
 }
